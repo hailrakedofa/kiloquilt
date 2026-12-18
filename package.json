@@ -1,0 +1,14 @@
+{
+  "name": "kiloquilt",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/core.test.cjs",
+    "test:browser": "node test/browser.mjs"
+  },
+  "devDependencies": {
+    "axe-core": "4.14.1",
+    "playwright": "1.66.0"
+  }
+}
