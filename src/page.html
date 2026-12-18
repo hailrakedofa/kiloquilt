@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Kiloquilt is an offline image size-budget workbench. Compare measured JPEG and WebP outputs, then save an image under your upload limit.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f7f3e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317322d'/%3E%3Cpath d='M8 8h16v16H8zM8 20l5-6 4 4 3-2 4 5M16 8v16' fill='none' stroke='%23e7e1ca' stroke-width='1.6'/%3E%3C/svg%3E">
+<title>Kiloquilt: Offline Image Size Budget</title><style>/* STYLE */</style></head>
+<body><div class="shell" id="top">
+<header class="mast">
+<a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M8 8h16v16H8zM8 20l5-6 4 4 3-2 4 5M16 8v16"/></svg><span>Kiloquilt</span></a>
+<div class="offline"><i aria-hidden="true"></i> OFFLINE WORKBENCH</div>
+</header>
+<main>
+<section class="intro" aria-labelledby="main-title">
+<div><p class="eyebrow"><span>01</span> / IMAGE SIZE BUDGET</p><h1 id="main-title">Small enough.<br><em>Still looks good.</em></h1></div>
+<p class="lede">Fit a photo or screenshot under a file limit. Compare what changes before you save a copy. Your image stays on this device.</p>
+</section>
+<div class="bench">
+<aside class="panel control" aria-label="Image and size settings">
+<div class="panel-head"><span>01</span><h2>Source &amp; budget</h2></div>
+<button type="button" class="drop" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg><span><strong>Open an image</strong><small>or drop it here</small></span></button>
+<input type="file" accept="image/jpeg,image/png,image/webp" id="file" hidden>
+<div class="file-info" aria-live="polite"><strong dir="auto" id="file-name">Preparing the example</strong><span id="file-facts">JPEG, PNG or WebP</span></div>
+<div class="rule"></div>
+<form id="settings" novalidate>
+<label for="budget">Maximum file size</label>
+<div class="budget-row"><input id="budget" name="budget" type="text" inputmode="decimal" value="100" aria-describedby="budget-note"><span aria-hidden="true">KB</span></div>
+<p id="budget-note" class="fine">1 KB = 1,000 bytes</p>
+<fieldset><legend>Output format</legend><div class="format">
+<label><input type="radio" name="format" value="image/jpeg" checked><span>JPEG</span></label>
+<label><input type="radio" name="format" value="image/webp"><span>WebP</span></label>
+</div></fieldset>
+<p id="format-note" class="fine">JPEG replaces transparency with white.</p>
+<button id="run" class="button primary" type="submit">Find a fit <svg class="button-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></button>
+</form>
+<button id="sample" class="link-button" type="button">Reload sample image</button>
+</aside>
+<section class="panel proof" aria-labelledby="proof-title">
+<div class="panel-head"><span>02</span><h2 id="proof-title">Compare the proof</h2><span id="fit-badge" class="stamp">Preparing</span></div>
+<div id="stage" class="stage checker">
+<div class="frame" id="frame">
+<img id="after" alt="" draggable="false" hidden>
+<img id="before" alt="" draggable="false" hidden>
+<div class="seam" aria-hidden="true"><span>‹ ›</span></div>
+</div>
+<div class="flags" aria-hidden="true"><span>ORIGINAL</span><span>OUTPUT</span></div>
+<div id="placeholder" class="placeholder">Open an image to see it here.</div>
+</div>
+<div class="compare-control">
+<label for="compare">Comparison seam</label>
+<input id="compare" type="range" min="0" max="100" value="52" aria-label="Comparison seam, original shown to the left">
+</div>
+<div id="meter" class="meter"></div>
+<div id="notice" class="notice" aria-live="polite">Preparing the sample…</div>
+</section>
+</div>
+<section class="panel results" aria-labelledby="results-title">
+<div class="panel-head"><span>03</span><h2 id="results-title">Measured outputs</h2><span class="subhead">Only actual encoded sizes</span></div>
+<fieldset id="choices" class="choices" hidden><legend class="sr">Choose an output</legend></fieldset>
+<div class="savebar"><div><strong id="output-name">No output selected</strong><p class="fine" id="output-detail">Set your budget and find a fit.</p></div><button id="save" class="button save" type="button" disabled>Save image <svg class="button-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v13m-5-5 5 5 5-5"/></svg></button></div>
+</section>
+</main>
+<footer><span>Image data never leaves this tab.</span><button type="button" id="help-button" class="link-button" aria-expanded="false" aria-controls="help">Method &amp; limits</button></footer>
+<section id="help" class="help" hidden><h2>Method &amp; limits</h2><p>Kiloquilt re-encodes a local still image into JPEG or WebP at several aspect-ratio-preserving sizes and quality settings. The output weights are the bytes measured in this browser, not estimates. Balanced is a trade-off among measured candidates; it is not a perceptual score or a global optimum. Preview sides are shown at the same display size so smaller frames may look softer.</p><p>Input: JPEG, PNG or WebP, up to 25 MB, 28 megapixels and 10,000 pixels per side. Animated PNG/WebP is rejected; no GIF, SVG, HEIC, batch, or PNG output. WebP keeps transparency when the browser supports WebP encoding. JPEG bakes in white. Only use this for ordinary display copies: the browser redraw may convert colors and does not preserve original metadata or print settings.</p></section>
+</div><script>/* CORE */</script><script>/* UI */</script></body>
+</html>
