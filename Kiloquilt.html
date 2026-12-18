@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Kiloquilt is an offline image size-budget workbench. Compare measured JPEG and WebP outputs, then save an image under your upload limit.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f7f3e9">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317322d'/%3E%3Cpath d='M8 8h16v16H8zM8 20l5-6 4 4 3-2 4 5M16 8v16' fill='none' stroke='%23e7e1ca' stroke-width='1.6'/%3E%3C/svg%3E">
+<title>Kiloquilt: Offline Image Size Budget</title><style>:root{color-scheme:light;--paper:#f7f3e9;--panel:#fffcf4;--ink:#18352e;--muted:#50625a;--line:#cccbbb;--accent:#a43820;--soft:#e8eee4;--mono:ui-monospace,SFMono-Regular,Consolas,monospace;--serif:Georgia,'Times New Roman',serif;--sans:system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:14px}[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #8e3624;outline-offset:4px}
+.shell{max-width:1240px;margin:auto;padding:0 clamp(17px,4.3vw,61px)}.mast{height:72px;border-bottom:1px solid var(--ink);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{display:inline-flex;align-items:center;gap:10px;color:var(--ink);font:700 23px var(--serif);text-decoration:none}.brand svg{height:31px;width:31px;fill:var(--ink)}.brand svg path{stroke:#e9e5d2;stroke-width:1.55;fill:none}
+.offline,.eyebrow,.panel-head>span,.flags,.file-info span,.meter,.subhead{font-family:var(--mono);font-size:11px;letter-spacing:.06em}.offline{display:flex;align-items:center;gap:7px;font-weight:700}.offline i{background:#4f745e;width:7px;height:7px;border-radius:100%}
+.intro{padding:33px 0 30px;display:grid;grid-template-columns:1.3fr .7fr;align-items:end;gap:35px}.eyebrow{margin:0 0 13px;font-weight:700;color:var(--muted)}.eyebrow span{color:var(--accent)}
+h1{font:400 clamp(40px,6vw,76px)/.93 var(--serif);letter-spacing:-.055em;margin:0}h1 em{font-weight:400;color:#943b2d}.lede{font-size:16px;line-height:1.53;max-width:336px;margin:0 0 2px}
+.bench{display:grid;grid-template-columns:minmax(225px,0.72fr) minmax(0,2fr);gap:15px;align-items:stretch}.panel{border:1px solid var(--line);background:var(--panel);border-radius:11px;min-width:0}.panel-head{height:52px;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 17px;gap:10px}.panel-head>span:first-child{color:var(--accent);font-weight:700}.panel-head h2{margin:0;font:700 19px var(--serif)}.panel-head .stamp,.panel-head .subhead{margin-left:auto}.stamp{border:1px solid var(--line);border-radius:99px;padding:5px 9px}.stamp.good{background:#e5ede4;color:#254d38;border-color:#b0c5ac}.stamp.warn{background:#f6ead8;color:#813d20;border-color:#d7b29d}
+.control{padding:0 17px 12px}.control .panel-head{margin:0 -17px 15px}.drop{background:#f2efe5;border:1px dashed #8b9a8d;width:100%;min-height:61px;border-radius:8px;display:flex;align-items:center;gap:11px;padding:8px 12px;text-align:left}.drop:hover,.drop.hot{background:#e4ede4;border-color:var(--ink)}.drop svg{width:22px;min-width:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.drop small{display:block;color:var(--muted);font-size:12px}.file-info{min-height:53px;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:6px 0}.file-info strong{font-size:12px;overflow-wrap:anywhere}.file-info span{color:var(--muted);font-size:10px}.rule{border-top:1px solid var(--line);margin:1px 0 13px}
+#settings>label,legend{font-size:12px;font-weight:700}.budget-row{display:flex;align-items:center;border:1px solid #959f91;border-radius:6px;margin-top:6px;height:42px;padding-right:10px}.budget-row input{min-width:0;width:100%;border:0;background:none;height:100%;padding-left:11px;font-family:var(--mono);font-weight:700;border-radius:6px}.budget-row>span{font:700 12px var(--mono);color:var(--muted)}.fine{font-size:11px;color:var(--muted);line-height:1.5;margin:5px 0 12px}fieldset{border:0;padding:0;margin:0;min-width:0}.format{display:flex;gap:5px;margin-top:6px}.format label{flex:1;position:relative}.format input,.options input,.sr{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}.format span{display:block;border:1px solid var(--line);border-radius:6px;text-align:center;padding:8px 4px;font:700 12px var(--mono);cursor:pointer}.format input:checked+span{background:var(--soft);border-color:#416451}.format input:focus-visible+span,.options input:focus-visible+.opt-main{outline:3px solid var(--accent);outline-offset:2px}
+.button{border:1px solid #18352e;border-radius:6px;background:var(--ink);color:#fffdf3;font-size:13px;font-weight:750;display:flex;justify-content:space-between;align-items:center;gap:16px;min-height:42px;padding:8px 13px}.button:hover:not(:disabled){background:#2e5548}.primary{width:100%}.link-button{border:0;background:none;padding:7px 0;font-size:11px;text-decoration:underline;text-underline-offset:3px;color:#425c4e}#sample{margin-top:4px}
+.stage{margin:13px 13px 0;height:clamp(226px,34vw,345px);border:1px solid #929687;border-radius:7px;position:relative;overflow:hidden;display:grid;place-items:center;background-color:#e7e1d4}
+.checker{background-image:conic-gradient(#d8d1c3 0.25turn,#e9e3d5 0.25turn 0.5turn,#d8d1c3 0.5turn 0.75turn,#e9e3d5 0.75turn);background-size:16px 16px}
+.frame{--cut:52%;height:100%;max-width:100%;width:100%;position:relative;overflow:hidden}.frame img{height:100%;width:100%;object-fit:fill;position:absolute;inset:0;user-select:none}.frame #before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}.stage.no-result #before{clip-path:none}.stage.no-result .seam,.stage.no-result .flags span:last-child,.stage.empty .flags,.stage.empty .seam{display:none}
+.seam{position:absolute;height:100%;left:clamp(1px,var(--cut),calc(100% - 1px));top:0;border-left:2px solid #fff9e5;filter:drop-shadow(0 0 2px #142321);pointer-events:none}.seam span{background:#fff9e5;line-height:30px;border-radius:20px;padding:0 7px;color:#18352e;position:absolute;top:51%;white-space:nowrap;transform:translateX(-50%);font-weight:800}
+.flags{position:absolute;inset:10px 10px auto;display:flex;justify-content:space-between;pointer-events:none}.flags span{border-radius:4px;padding:5px 7px;color:#fffdf3;background:#18352e;font-weight:700}.placeholder{position:absolute;border-radius:6px;padding:12px 14px;background:var(--paper);font-size:12px}
+.compare-control{display:flex;align-items:center;gap:13px;padding:5px 14px;border-bottom:1px solid var(--line)}.compare-control label{font-size:11px;white-space:nowrap;color:var(--muted);font-weight:650}.compare-control input{width:100%;height:25px;accent-color:var(--ink);margin:0;min-width:70px}.meter{padding:9px 14px;display:flex;align-items:center;gap:7px 16px;flex-wrap:wrap}.track{position:relative;width:100%;height:5px;border-radius:9px;background:#e2e4d8;overflow:hidden}.track span{height:100%;position:absolute;inset:0 auto 0 0;background:#52755e;border-radius:9px}.notice{padding:0 14px 12px;min-height:24px;color:var(--muted);font-size:12px;overflow-wrap:anywhere}.notice.error{color:#983821;font-weight:650}.notice:empty{display:none}
+.results{margin-top:15px}.results .panel-head{height:44px}.subhead{color:var(--muted)}.choices{padding:10px 14px}.choices[hidden]{display:none}.options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.options label{position:relative;min-width:0}.opt-main{display:block;height:100%;border:1px solid var(--line);border-radius:7px;padding:8px 10px;cursor:pointer}.options input:checked+.opt-main{border-color:#416451;background:var(--soft)}.opt-title{display:flex;gap:4px 12px;justify-content:space-between;flex-wrap:wrap;font-size:12px;font-weight:750}.opt-detail{display:block;color:var(--muted);font-size:11px;margin-top:4px}
+.savebar{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 14px}.choices:not([hidden])+.savebar{border-top:1px solid var(--line)}.savebar strong{overflow-wrap:anywhere}.savebar p{margin:3px 0 0}.save{min-width:119px;flex-shrink:0}
+footer{display:flex;justify-content:space-between;align-items:center;margin:13px 0 12px;gap:12px;color:var(--muted);font-size:11px}.help{border-top:1px solid var(--line);padding:10px 0 28px;max-width:650px;font-size:13px;line-height:1.55}.help h2{font:700 19px var(--serif)}
+@media(max-width:690px){.mast{height:59px}.intro{grid-template-columns:1fr;gap:12px;padding:23px 0 20px}.lede{font-size:14px;max-width:none}.bench{grid-template-columns:1fr;gap:10px}.control,.proof,.results{border-radius:8px}.control{display:grid;grid-template-columns:1fr 1fr;gap:0 8px}.control .panel-head,.control .rule,.control #settings,.control #sample{grid-column:1/-1}.control #open{min-height:53px}.control .rule{margin-top:8px}.control #settings{display:grid;column-gap:8px;grid-template-columns:1fr 1fr;align-items:start}.budget-row{grid-column:1;grid-row:2}.control #settings>label{grid-row:1}.control #settings>fieldset{grid-column:2;grid-row:1/span 2}#budget-note{grid-row:3;grid-column:1}#format-note{grid-row:3;grid-column:2}#run{grid-column:1/-1}.control #sample{justify-self:start}.results{margin-top:10px}}
+@media(max-width:390px){.shell{padding-inline:13px}.offline{font-size:9px}.panel-head{padding-inline:12px}.control .panel-head{padding-inline:13px}.subhead{display:none}.options{grid-template-columns:1fr}.opt-main{display:flex;gap:4px 8px;flex-wrap:wrap;align-items:center}.opt-detail{margin-top:0}.compare-control label{font-size:10px}}
+
+.button-icon{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}.stage:not(.no-result):not(.empty) .frame{cursor:ew-resize;touch-action:pan-y}
+</style></head>
+<body><div class="shell" id="top">
+<header class="mast">
+<a class="brand" href="#top"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7"/><path d="M8 8h16v16H8zM8 20l5-6 4 4 3-2 4 5M16 8v16"/></svg><span>Kiloquilt</span></a>
+<div class="offline"><i aria-hidden="true"></i> OFFLINE WORKBENCH</div>
+</header>
+<main>
+<section class="intro" aria-labelledby="main-title">
+<div><p class="eyebrow"><span>01</span> / IMAGE SIZE BUDGET</p><h1 id="main-title">Small enough.<br><em>Still looks good.</em></h1></div>
+<p class="lede">Fit a photo or screenshot under a file limit. Compare what changes before you save a copy. Your image stays on this device.</p>
+</section>
+<div class="bench">
+<aside class="panel control" aria-label="Image and size settings">
+<div class="panel-head"><span>01</span><h2>Source &amp; budget</h2></div>
+<button type="button" class="drop" id="open"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M5 13v6a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-6"/></svg><span><strong>Open an image</strong><small>or drop it here</small></span></button>
+<input type="file" accept="image/jpeg,image/png,image/webp" id="file" hidden>
+<div class="file-info" aria-live="polite"><strong dir="auto" id="file-name">Preparing the example</strong><span id="file-facts">JPEG, PNG or WebP</span></div>
+<div class="rule"></div>
+<form id="settings" novalidate>
+<label for="budget">Maximum file size</label>
+<div class="budget-row"><input id="budget" name="budget" type="text" inputmode="decimal" value="100" aria-describedby="budget-note"><span aria-hidden="true">KB</span></div>
+<p id="budget-note" class="fine">1 KB = 1,000 bytes</p>
+<fieldset><legend>Output format</legend><div class="format">
+<label><input type="radio" name="format" value="image/jpeg" checked><span>JPEG</span></label>
+<label><input type="radio" name="format" value="image/webp"><span>WebP</span></label>
+</div></fieldset>
+<p id="format-note" class="fine">JPEG replaces transparency with white.</p>
+<button id="run" class="button primary" type="submit">Find a fit <svg class="button-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></button>
+</form>
+<button id="sample" class="link-button" type="button">Reload sample image</button>
+</aside>
+<section class="panel proof" aria-labelledby="proof-title">
+<div class="panel-head"><span>02</span><h2 id="proof-title">Compare the proof</h2><span id="fit-badge" class="stamp">Preparing</span></div>
+<div id="stage" class="stage checker">
+<div class="frame" id="frame">
+<img id="after" alt="" draggable="false" hidden>
+<img id="before" alt="" draggable="false" hidden>
+<div class="seam" aria-hidden="true"><span>‹ ›</span></div>
+</div>
+<div class="flags" aria-hidden="true"><span>ORIGINAL</span><span>OUTPUT</span></div>
+<div id="placeholder" class="placeholder">Open an image to see it here.</div>
+</div>
+<div class="compare-control">
+<label for="compare">Comparison seam</label>
+<input id="compare" type="range" min="0" max="100" value="52" aria-label="Comparison seam, original shown to the left">
+</div>
+<div id="meter" class="meter"></div>
+<div id="notice" class="notice" aria-live="polite">Preparing the sample…</div>
+</section>
+</div>
+<section class="panel results" aria-labelledby="results-title">
+<div class="panel-head"><span>03</span><h2 id="results-title">Measured outputs</h2><span class="subhead">Only actual encoded sizes</span></div>
+<fieldset id="choices" class="choices" hidden><legend class="sr">Choose an output</legend></fieldset>
+<div class="savebar"><div><strong id="output-name">No output selected</strong><p class="fine" id="output-detail">Set your budget and find a fit.</p></div><button id="save" class="button save" type="button" disabled>Save image <svg class="button-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v13m-5-5 5 5 5-5"/></svg></button></div>
+</section>
+</main>
+<footer><span>Image data never leaves this tab.</span><button type="button" id="help-button" class="link-button" aria-expanded="false" aria-controls="help">Method &amp; limits</button></footer>
+<section id="help" class="help" hidden><h2>Method &amp; limits</h2><p>Kiloquilt re-encodes a local still image into JPEG or WebP at several aspect-ratio-preserving sizes and quality settings. The output weights are the bytes measured in this browser, not estimates. Balanced is a trade-off among measured candidates; it is not a perceptual score or a global optimum. Preview sides are shown at the same display size so smaller frames may look softer.</p><p>Input: JPEG, PNG or WebP, up to 25 MB, 28 megapixels and 10,000 pixels per side. Animated PNG/WebP is rejected; no GIF, SVG, HEIC, batch, or PNG output. WebP keeps transparency when the browser supports WebP encoding. JPEG bakes in white. Only use this for ordinary display copies: the browser redraw may convert colors and does not preserve original metadata or print settings.</p></section>
+</div><script>'use strict';
+const KQ = (() => {
+  const MAX_FILE = 25 * 1000 * 1000;
+  const MAX_PIXELS = 28 * 1000 * 1000;
+  const MAX_EDGE = 10000;
+  const TYPES = ['image/jpeg','image/webp'];
+  const MIN_QUALITY = 35, MAX_QUALITY = 98;
+  function budget(raw) {
+    const text = String(raw).trim();
+    if (!/^\d+(?:[.,]\d{1,2})?$/.test(text)) return 0;
+    const bytes = Math.round(1000 * Number(text.replace(',','.')));
+    return bytes >= 1000 && bytes <= 50000000 ? bytes : 0;
+  }
+  function dimensions(width,height) {
+    return [width,height].every(n => Number.isInteger(n) && n > 0 && n <= MAX_EDGE) && width*height <= MAX_PIXELS;
+  }
+  function inspect(buffer){
+    const d=new DataView(buffer), n=d.byteLength;
+    const text=(offset,len)=>String.fromCharCode(...new Uint8Array(buffer,offset,len));
+    const size=(type,w,h)=>{
+      if(!dimensions(w,h))throw new Error('The image goes beyond the 28 MP / 10,000 px limit.');
+      return {type,width:w,height:h};
+    };
+    if(n>=33 && d.getUint32(0)===0x89504e47 && d.getUint32(4)===0x0d0a1a0a && text(12,4)==='IHDR'){
+      const meta=size('image/png',d.getUint32(16),d.getUint32(20));
+      for(let p=8;p+12<=n;){
+        const count=d.getUint32(p), tag=text(p+4,4);
+        if(count>n-p-12)break;
+        if(tag==='acTL')throw new Error('Animated PNG is not supported. Use a still image.');
+        if(tag==='IEND')break;
+        p+=12+count;
+      }
+      return meta;
+    }
+    if(n>=16 && text(0,4)==='RIFF' && text(8,4)==='WEBP'){
+      for(let p=12;p+8<=n;){
+        const tag=text(p,4), count=d.getUint32(p+4,true), i=p+8;
+        if(count>n-i)break;
+        if(tag==='VP8X'&&count>=10){
+          if(d.getUint8(i)&2)throw new Error('Animated WebP is not supported. Use a still image.');
+          const read24=q=>d.getUint8(q)+256*d.getUint8(q+1)+65536*d.getUint8(q+2);
+          return size('image/webp',1+read24(i+4),1+read24(i+7));
+        }
+        if(tag==='VP8 '&&count>=10&&text(i+3,3)==='\x9d\x01\x2a')return size('image/webp',d.getUint16(i+6,true)&0x3fff,d.getUint16(i+8,true)&0x3fff);
+        if(tag==='VP8L'&&count>=5&&d.getUint8(i)===0x2f){const code=d.getUint32(i+1,true);return size('image/webp',1+(code&0x3fff),1+(code>>>14&0x3fff));}
+        p=i+count+(count&1);
+      }
+    }
+    if(n>=4&&d.getUint16(0)===0xffd8){
+      for(let p=2;p+3<n;){
+        if(d.getUint8(p++)!==0xff)break;
+        while(p<n&&d.getUint8(p)===0xff)p++;
+        if(p+2>=n)break;
+        const tag=d.getUint8(p++);
+        if(tag===0xda||tag===0xd9)break;
+        if(tag===0x01||(tag>=0xd0&&tag<=0xd7))continue;
+        const length=d.getUint16(p);
+        if(length<2||length>n-p)break;
+        if(length>=7&&tag>=0xc0&&tag<=0xcf&&![0xc4,0xc8,0xcc].includes(tag))return size('image/jpeg',d.getUint16(p+5),d.getUint16(p+3));
+        p+=length;
+      }
+    }
+    throw new Error('This is not a readable still JPEG, PNG or WebP.');
+  }
+  function fitSize(width,height,limit) {
+    if (!dimensions(width,height) || !Number.isInteger(limit) || limit < 1) throw new RangeError('Invalid image dimensions');
+    const ratio = Math.min(1, limit/Math.max(width,height));
+    return {width:Math.max(1,Math.round(width*ratio)),height:Math.max(1,Math.round(height*ratio))};
+  }
+  function sizeLadder(width,height) {
+    const edge = Math.max(width,height);
+    const floor = Math.min(96,edge);
+    const seen=new Set();
+    return [1,.85,.72,.60,.48,.36,.26,.18,.12,0].map(x=>fitSize(width,height,Math.max(floor,Math.round(edge*x)))).filter(d=>{
+      const k=d.width+'x'+d.height;if(seen.has(k))return false;seen.add(k);return true;
+    });
+  }
+  async function searchFit(dim, cap, encode, getCurrent=()=>true) {
+    let lo=MIN_QUALITY, hi=MAX_QUALITY;
+    let quality=0, best=null, smallest=null;
+    // Browsers choose the actual codec. Measure real output, then refine the best
+    // observed bracket. Non-monotonic encoders are not assumed to have a global optimum.
+    const results=new Map();
+    const probe=async(q)=>{
+      if(!getCurrent())return null;
+      if(results.has(q))return results.get(q);
+      const blob=await encode(dim,q/100);
+      if(!getCurrent())return null;
+      if (!blob || !Number.isSafeInteger(blob.size) || blob.size < 1) throw new Error('The encoder returned an empty file.');
+      results.set(q,blob);
+      const result={...dim,quality:q,blob};
+      if(!smallest||smallest.blob.size>blob.size)smallest=result;
+      if(blob.size<=cap&&quality<q){best=result;quality=q;}
+      return blob;
+    };
+    const low=await probe(lo);if(!low)return null;
+    if(low.size>cap){
+      await probe(QUALITY_FALLBACK);return getCurrent()?{best,smallest}:null;
+    }
+    const high=await probe(hi);if(!high)return null;
+    if(high.size>cap){
+      while(hi-lo>3){
+        const middle=Math.floor((lo+hi)/2);
+        const tested=await probe(middle);if(!tested)return null;
+        if(tested.size<=cap)lo=middle;else hi=middle;
+      }
+      // Sample nearby qualities to avoid discarding an actually measured fit.
+      for(let q=lo+1;q<hi;q++){await probe(q);}
+    }
+    return getCurrent()?{best,smallest}:null;
+  }
+  const QUALITY_FALLBACK=32;
+  function options(candidates,w,h) {
+    if(!candidates.length)return [];
+    const score=c => .48*Math.sqrt(c.width*c.height/(w*h))+.52*c.quality/100;
+    const unique=new Set();
+    const original=[...candidates].sort((a,b)=>b.width*b.height-a.width*a.height||b.quality-a.quality)[0];
+    const balanced=[...candidates].sort((a,b)=>score(b)-score(a))[0];
+    const high=[...candidates].sort((a,b)=>b.quality-a.quality||b.width*b.height-a.width*a.height)[0];
+    return [[balanced,'Balanced'],[original,'Largest frame'],[high,'Highest encoder quality'],...candidates.map(c=>[c,'Smaller frame'])].filter(([c])=>{
+      const key=c.width+'x'+c.height+':'+c.quality;
+      if(unique.has(key))return false;unique.add(key);return true;
+    }).slice(0,3).map(([c,label])=>({...c,label}));
+  }
+  function formatBytes(n) {
+    if(n<1000)return n+' B';
+    if(n<1000000)return new Intl.NumberFormat('en-US',{maximumFractionDigits:1}).format(n/1000)+' KB';
+    return new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(n/1000000)+' MB';
+  }
+  function outputName(name,type){
+    let base=(String(name).replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _.-]+/gu,'-').replace(/^[. ]+|[. ]+$/g,'').trim().slice(0,110)||'image');
+    return base+'-optimized.'+(type==='image/webp'?'webp':'jpg');
+  }
+  return {MAX_FILE,MAX_PIXELS,MAX_EDGE,TYPES,budget,dimensions,inspect,fitSize,sizeLadder,searchFit,options,formatBytes,outputName};
+})();
+if(typeof module!=='undefined')module.exports=KQ;
+</script><script>'use strict';
+(() => {
+ const $=id=>document.getElementById(id);
+ const stage=$('stage'), frame=$('frame'), before=$('before'), after=$('after');
+ const compare=$('compare'), settings=$('settings'), budget=$('budget'), run=$('run'), save=$('save');
+ const notice=$('notice'), badge=$('fit-badge'), drop=$('open'), file=$('file');
+ const choices=$('choices'), choiceLegend=choices.firstElementChild;
+ let epoch=0, image=null, items=[], selected=0, previewURL='', inputURL='', busy=false, limit=0;
+ const fr=n=>new Intl.NumberFormat('en-US').format(n);
+ const el=(tag,className,text)=>{
+   const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
+ };
+ function notify(message,err=false){notice.textContent=message;notice.classList.toggle('error',err);}
+ function stamp(message,kind=''){badge.textContent=message;badge.className='stamp'+(kind?' '+kind:'');}
+ function setBusy(value){busy=value;run.disabled=value||!image;run.firstChild.textContent=value?'Measuring… ':'Find a fit ';settings.setAttribute('aria-busy',String(value));}
+ function blankMeter(){ $('meter').replaceChildren(); }
+ function clearOutput(){
+   if(previewURL)URL.revokeObjectURL(previewURL);previewURL='';
+   after.hidden=true;after.removeAttribute('src');
+   stage.classList.add('no-result');
+   compare.disabled=true;
+   choices.hidden=true;choices.replaceChildren(choiceLegend);
+   items=[];selected=0;save.disabled=true;
+   $('output-name').textContent='No output selected';
+   $('output-detail').textContent='Set your budget and find a fit.';
+   blankMeter();
+ }
+ function updateFrame(){
+   const rect=stage.getBoundingClientRect();
+   if(!image||!rect.width||!rect.height)return;
+   const scale=Math.min((rect.width-2)/image.width,(rect.height-2)/image.height);
+   frame.style.width=Math.max(1,Math.floor(image.width*scale))+'px';
+   frame.style.height=Math.max(1,Math.floor(image.height*scale))+'px';
+ }
+ new ResizeObserver(updateFrame).observe(stage);
+ compare.addEventListener('input',()=>{frame.style.setProperty('--cut',compare.value+'%');compare.setAttribute('aria-valuetext',compare.value+' percent original');});
+ compare.dispatchEvent(new Event('input'));
+ let pointer=null;
+ const seek=e=>{
+   const b=frame.getBoundingClientRect();
+   compare.value=String(Math.min(100,Math.max(0,Math.round(100*(e.clientX-b.left)/b.width))));
+   compare.dispatchEvent(new Event('input'));
+ };
+ frame.addEventListener('pointerdown',e=>{
+   if(compare.disabled||!e.isPrimary||e.button!==0)return;
+   pointer=e.pointerId;frame.setPointerCapture(pointer);seek(e);
+ });
+ frame.addEventListener('pointermove',e=>{if(e.pointerId===pointer)seek(e);});
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])frame.addEventListener(type,e=>{if(e.pointerId===pointer)pointer=null;});
+ $('help-button').addEventListener('click',()=>{
+   const button=$('help-button'),h=$('help');
+   h.hidden=!h.hidden;button.setAttribute('aria-expanded',String(!h.hidden));
+ });
+ function acceptBlob(blob,name,go=true){
+   const session=++epoch;
+   if(!blob.size||blob.size>KQ.MAX_FILE){
+     clearOutput();setBusy(false);
+     stamp('Input not loaded','warn');notify('Choose a nonempty JPEG, PNG or WebP no larger than 25 MB.',true);return;
+   }
+   clearOutput();setBusy(true);stamp('Reading');notify('Decoding the source image…');
+   (async()=>{
+     let newURL='';
+     try{
+       const info=KQ.inspect(await blob.arrayBuffer());
+       if(session!==epoch)return;
+       newURL=URL.createObjectURL(blob);
+       const source=new Image();source.src=newURL;await source.decode();
+       if(session!==epoch)return;
+       if(!KQ.dimensions(source.naturalWidth,source.naturalHeight))throw new Error('The image goes beyond the 28 MP / 10,000 px limit.');
+       if(inputURL)URL.revokeObjectURL(inputURL);
+       inputURL=newURL;newURL='';
+       image={source,name,width:source.naturalWidth,height:source.naturalHeight,bytes:blob.size,type:info.type};
+       before.src=inputURL;before.hidden=false;stage.classList.remove('empty');$('placeholder').hidden=true;updateFrame();
+       $('file-name').textContent=name;
+       $('file-facts').textContent=KQ.formatBytes(image.bytes)+' · '+fr(image.width)+' × '+fr(image.height)+' px';
+       setBusy(false);
+       if(go)measure();else{stamp('Ready');notify('Set a budget to compare the source with a new copy.');}
+     }catch(e){
+       if(session===epoch){setBusy(false);stamp('Input not loaded','warn');notify((e.message||'Could not decode the image.')+(image?' Previous image kept.':''),true);}
+     }finally{if(newURL)URL.revokeObjectURL(newURL);}
+   })();
+ }
+ function blobFrom(canvas,type,quality){
+   return new Promise((resolve,reject)=>canvas.toBlob(out=>out?.type===type?resolve(out):reject(new Error(type==='image/webp'?'This browser cannot encode WebP. Try JPEG.':'This browser could not encode JPEG.')),type,quality));
+ }
+ const nextPaint=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+ function probePlan(type){
+   const source=image, canvas=document.createElement('canvas');
+   let last;
+   return {encode:async(dim,quality)=>{
+     if(last!==dim){
+       canvas.width=dim.width;canvas.height=dim.height;last=dim;
+       const ctx=canvas.getContext('2d',{alpha:type!=='image/jpeg'});
+       if(type==='image/jpeg'){ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);}
+       ctx.imageSmoothingQuality='high';ctx.drawImage(source.source,0,0,canvas.width,canvas.height);
+     }
+     return await blobFrom(canvas,type,quality);
+   }, free:()=>{canvas.width=1;canvas.height=1;}};
+ }
+ async function measure(){
+   if(!image)return;
+   const session=++epoch;
+   clearOutput();limit=KQ.budget(budget.value);
+   if(!limit){setBusy(false);stamp('Check budget','warn');notify('Enter 1 to 50,000 KB, with up to two decimal places.',true);budget.setAttribute('aria-invalid','true');budget.focus();return;}
+   budget.removeAttribute('aria-invalid');
+   const type=new FormData(settings).get('format');
+   setBusy(true);stamp('Measuring');notify('Trying measured encodes against '+KQ.formatBytes(limit)+'…');
+   let plan;
+   try{
+     await nextPaint();if(session!==epoch)return;
+     plan=probePlan(type);
+     const valid=[], sizes=KQ.sizeLadder(image.width,image.height);
+     let least=null;
+     for(const dim of sizes){
+       const result=await KQ.searchFit(dim,limit,plan.encode,()=>session===epoch);
+       if(!result||session!==epoch)return;
+       if(result.best)valid.push(result.best);
+       if(!least||result.smallest.blob.size<least.blob.size)least=result.smallest;
+       if(valid.length===3||result.best?.quality===98)break;
+     }
+     if(session!==epoch)return;
+     items=KQ.options(valid,image.width,image.height);
+     if(!items.length){
+       stamp('No measured fit','warn');
+       notify('Smallest measured output: '+KQ.formatBytes(least.blob.size)+' ('+fr(least.blob.size)+' bytes). Try a larger budget or the other format.',true);
+       return;
+     }
+     const grid=el('div','options');
+     for(const [i,item] of items.entries()){
+       const label=el('label',''), radio=el('input',''), main=el('span','opt-main');
+       radio.type='radio';radio.name='candidate';radio.checked=i===0;
+       radio.addEventListener('change',()=>{if(radio.checked)choose(i);});
+       const title=el('span','opt-title');title.append(el('span','',item.label),el('span','',KQ.formatBytes(item.blob.size)));
+       main.append(title,el('span','opt-detail',fr(item.width)+' × '+fr(item.height)+' px · Quality '+item.quality));
+       label.append(radio,main);grid.append(label);
+     }
+     choices.append(grid);choices.hidden=false;choose(0);
+     stamp('Within budget','good');
+     notify(items.length===1?'One measured output fits.':'Choose a measured output to update the proof.');
+   }catch(e){
+     if(session===epoch){stamp('No output','warn');notify(e.message||'Could not encode the image.',true);}
+   }finally{plan?.free();if(session===epoch)setBusy(false);}
+ }
+ function choose(i){
+   const item=items[i];if(!item)return;selected=i;
+   if(previewURL)URL.revokeObjectURL(previewURL);
+   previewURL=URL.createObjectURL(item.blob);after.src=previewURL;after.hidden=false;
+   stage.classList.remove('no-result');compare.disabled=false;save.disabled=false;
+   $('output-name').textContent=KQ.outputName(image.name,item.blob.type);
+   $('output-detail').textContent=fr(item.blob.size)+' bytes · '+fr(item.width)+' × '+fr(item.height)+' px';
+   const remaining=limit-item.blob.size, diff=image.bytes-item.blob.size;
+   const meter=$('meter');
+   meter.replaceChildren(el('strong','',KQ.formatBytes(item.blob.size)+' / '+KQ.formatBytes(limit)),el('span','',fr(remaining)+' bytes below cap'),el('span','',diff>=0?KQ.formatBytes(diff)+' smaller than source':KQ.formatBytes(-diff)+' larger than source'));
+   const track=el('div','track'), fill=el('span','');track.setAttribute('aria-hidden','true');fill.style.width=(100*item.blob.size/limit)+'%';track.append(fill);meter.append(track);
+ }
+ function stale(){
+   if(!image)return;++epoch;clearOutput();setBusy(false);stamp('Needs measurement');notify('Settings changed. Find a fit before saving.');
+ }
+ settings.addEventListener('submit',e=>{e.preventDefault();if(!busy)measure();});
+ budget.addEventListener('input',()=>{budget.removeAttribute('aria-invalid');stale();});
+ settings.addEventListener('change',e=>{if(e.target.name==='format'){ $('format-note').textContent=e.target.value==='image/webp'?'WebP keeps transparency.':'JPEG replaces transparency with white.';stale();}});
+ save.addEventListener('click',()=>{
+    const item=items[selected];if(!item||item.blob.size>limit||save.disabled)return;
+    const a=el('a','');a.href=URL.createObjectURL(item.blob);a.download=KQ.outputName(image.name,item.blob.type);document.body.append(a);a.click();a.remove();const url=a.href;setTimeout(()=>URL.revokeObjectURL(url),10000);
+ });
+ drop.addEventListener('click',()=>file.click());
+ file.addEventListener('change',()=>{if(file.files.length)acceptBlob(file.files[0],file.files[0].name);file.value='';});
+ for(const type of ['dragenter','dragover','dragleave','drop'])drop.addEventListener(type,e=>{
+   e.preventDefault();drop.classList.toggle('hot',type==='dragenter'||type==='dragover');
+   if(type==='drop'&&e.dataTransfer.files.length){const f=e.dataTransfer.files[0];acceptBlob(f,f.name);}
+ });
+ window.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
+ window.addEventListener('drop',e=>{if(e.dataTransfer.files.length)e.preventDefault();});
+ function sample(){
+   const ticket=++epoch;clearOutput();setBusy(true);stamp('Preparing');notify('Drawing the built-in sample…');
+   // A locally drawn editorial travel poster: photo-like grain plus fine
+   // linework make the interaction demonstrate both smooth and sharp regions.
+   setTimeout(()=>{
+     if(ticket!==epoch)return;
+     const c=document.createElement('canvas'), w=1440,h=860;c.width=w;c.height=h;
+     const ctx=c.getContext('2d');let seed=73;
+     const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+     const sky=ctx.createLinearGradient(0,0,0,h);['#1b4e55','#81a198','#d7bf8d','#bc745e','#264e51'].forEach((x,i)=>sky.addColorStop([0,.4,.57,.7,1][i],x));
+     ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
+     const sun=ctx.createRadialGradient(984,262,18,984,262,185);sun.addColorStop(0,'#fae3a8');sun.addColorStop(.35,'#f2bd8b95');sun.addColorStop(1,'#f0b58300');ctx.fillStyle=sun;ctx.fillRect(780,60,425,425);
+     ctx.beginPath();ctx.arc(984,262,59,0,Math.PI*2);ctx.fillStyle='#f5c898';ctx.fill();
+     function ridge(baseline,stipple,peaks,color,phase){
+       ctx.beginPath();ctx.moveTo(0,h);let noise=0;
+       for(let x=0;x<=w;x+=6){noise=noise*.77+(random()-.5)*stipple;
+         const y=baseline+Math.sin(.0028*x+phase)*peaks+Math.sin(.0126*x+phase*3)*peaks*.22+Math.cos(.042*x)*peaks*.045+noise;
+         ctx.lineTo(x,y);}
+       ctx.lineTo(w,h);ctx.closePath();ctx.fillStyle=color;ctx.fill();
+     }
+     ridge(443,35,103,'#775e58',1.62);ridge(500,28,95,'#5b6a63',4.11);ridge(550,24,74,'#48625c',-.18);ridge(620,24,35,'#264c4b',.99);
+     const sea=ctx.createLinearGradient(0,604,0,h);sea.addColorStop(0,'#587b70');sea.addColorStop(.48,'#316965');sea.addColorStop(1,'#103a3d');ctx.fillStyle=sea;ctx.fillRect(0,617,w,243);
+     for(let i=0;i<1600;i++){const y=620+random()*240,x=random()*w;ctx.lineWidth=.8+random();ctx.strokeStyle=i%4?'#a0b1a14d':'#112a284f';ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+3+random()*(8+.19*(y-620)),y);ctx.stroke();}
+     ctx.fillStyle='#173638';ctx.beginPath();ctx.moveTo(0,720);ctx.bezierCurveTo(85,701,141,699,231,730);ctx.bezierCurveTo(297,756,321,776,401,772);ctx.quadraticCurveTo(434,790,514,802);ctx.lineTo(630,860);ctx.lineTo(0,860);ctx.fill();
+     for(let i=0;i<38;i++){const x=random()*455,y=730+random()*120;if(y<723+x*.2)continue;const depth=(y-700)/150, tip=y-(17+random()*50)*depth;ctx.strokeStyle='#102d2d';ctx.lineWidth=2+5*depth;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x,tip);ctx.stroke();for(let j=0;j<8;j++){const cy=tip+(y-tip)*j/11, a=(3+13*j/7)*depth;ctx.beginPath();ctx.moveTo(x-a,cy+8*depth);ctx.lineTo(x,cy);ctx.lineTo(x+a,cy+8*depth);ctx.stroke();}}
+     const data=ctx.getImageData(0,0,w,h);for(let i=0;i<data.data.length;i+=4){const z=(random()-.5)*22;data.data[i]+=z;data.data[i+1]+=z;data.data[i+2]+=z;}ctx.putImageData(data,0,0);
+     ctx.strokeStyle='#eee2beaa';ctx.lineWidth=1.2;ctx.strokeRect(39,40,w-78,h-80);
+     ctx.fillStyle='#faf0d2';ctx.font='700 16px monospace';ctx.fillText('F I E L D   N O T E S  /  0 4',71,95);ctx.font='italic 77px Georgia';ctx.fillText('Foxglove',63,180);ctx.fillText('Sound',65,257);
+     ctx.font='15px monospace';ctx.fillText('NORTH SHOAL   /   EARLY LIGHT',71,293);ctx.textAlign='right';ctx.fillText('AN ILLUSTRATED TEST IMAGE',w-69,h-68);
+     c.toBlob(b=>{c.width=1;if(ticket===epoch&&b)acceptBlob(b,'Foxglove-Sound.png');},'image/png');
+   },0);
+ }
+ $('sample').addEventListener('click',sample);
+ setBusy(false);stage.classList.add('empty');compare.disabled=true;sample();
+})();
+</script></body>
+</html>
