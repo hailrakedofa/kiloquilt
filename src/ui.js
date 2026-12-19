@@ -3,9 +3,10 @@
  const $=id=>document.getElementById(id);
  const stage=$('stage'), frame=$('frame'), before=$('before'), after=$('after');
  const compare=$('compare'), settings=$('settings'), budget=$('budget'), run=$('run'), save=$('save');
+ const minWidth=$('min-width'), minHeight=$('min-height');
  const notice=$('notice'), badge=$('fit-badge'), drop=$('open'), file=$('file');
  const choices=$('choices'), choiceLegend=choices.firstElementChild;
- let epoch=0, image=null, items=[], selected=0, previewURL='', inputURL='', busy=false, limit=0;
+ let epoch=0, image=null, items=[], selected=0, previewURL='', inputURL='', busy=false, loading=false, measured=null;
  const fr=n=>new Intl.NumberFormat('en-US').format(n);
  const el=(tag,className,text)=>{
    const node=document.createElement(tag);if(className)node.className=className;if(text!==undefined)node.textContent=text;return node;
@@ -13,6 +14,13 @@
  function notify(message,err=false){notice.textContent=message;notice.classList.toggle('error',err);}
  function stamp(message,kind=''){badge.textContent=message;badge.className='stamp'+(kind?' '+kind:'');}
  function setBusy(value){busy=value;run.disabled=value||!image;run.firstChild.textContent=value?'Measuring… ':'Find a fit ';settings.setAttribute('aria-busy',String(value));}
+ function limits(){
+   return {cap:KQ.budget(budget.value),minW:KQ.pixelMinimum(minWidth.value),minH:KQ.pixelMinimum(minHeight.value),type:new FormData(settings).get('format')};
+ }
+ function minimumLabel(w,h){
+   if(w&&h)return fr(w)+' × '+fr(h)+' px minimum';
+   return fr(w||h)+' px minimum '+(w?'width':'height');
+ }
  function blankMeter(){ $('meter').replaceChildren(); }
  function clearOutput(){
    if(previewURL)URL.revokeObjectURL(previewURL);previewURL='';
@@ -20,7 +28,7 @@
    stage.classList.add('no-result');
    compare.disabled=true;
    choices.hidden=true;choices.replaceChildren(choiceLegend);
-   items=[];selected=0;save.disabled=true;
+   items=[];selected=0;measured=null;save.disabled=true;
    $('output-name').textContent='No output selected';
    $('output-detail').textContent='Set your budget and find a fit.';
    blankMeter();
@@ -54,10 +62,10 @@
  function acceptBlob(blob,name,go=true){
    const session=++epoch;
    if(!blob.size||blob.size>KQ.MAX_FILE){
-     clearOutput();setBusy(false);
+     clearOutput();loading=false;setBusy(false);
      stamp('Input not loaded','warn');notify('Choose a nonempty JPEG, PNG or WebP no larger than 25 MB.',true);return;
    }
-   clearOutput();setBusy(true);stamp('Reading');notify('Decoding the source image…');
+   clearOutput();loading=true;setBusy(true);stamp('Reading');notify('Decoding the source image…');
    (async()=>{
      let newURL='';
      try{
@@ -73,10 +81,10 @@
        before.src=inputURL;before.hidden=false;stage.classList.remove('empty');$('placeholder').hidden=true;updateFrame();
        $('file-name').textContent=name;
        $('file-facts').textContent=KQ.formatBytes(image.bytes)+' · '+fr(image.width)+' × '+fr(image.height)+' px';
-       setBusy(false);
+       loading=false;setBusy(false);
        if(go)measure();else{stamp('Ready');notify('Set a budget to compare the source with a new copy.');}
      }catch(e){
-       if(session===epoch){setBusy(false);stamp('Input not loaded','warn');notify((e.message||'Could not decode the image.')+(image?' Previous image kept.':''),true);}
+       if(session===epoch){loading=false;setBusy(false);stamp('Input not loaded','warn');notify((e.message||'Could not decode the image.')+(image?' Previous image kept.':''),true);}
      }finally{if(newURL)URL.revokeObjectURL(newURL);}
    })();
  }
@@ -98,21 +106,32 @@
    }, free:()=>{canvas.width=1;canvas.height=1;}};
  }
  async function measure(){
-   if(!image)return;
+   if(!image||loading)return;
    const session=++epoch;
-   clearOutput();limit=KQ.budget(budget.value);
-   if(!limit){setBusy(false);stamp('Check budget','warn');notify('Enter 1 to 50,000 KB, with up to two decimal places.',true);budget.setAttribute('aria-invalid','true');budget.focus();return;}
-   budget.removeAttribute('aria-invalid');
-   const type=new FormData(settings).get('format');
-   setBusy(true);stamp('Measuring');notify('Trying measured encodes against '+KQ.formatBytes(limit)+'…');
+   clearOutput();
+   const current=limits(), {cap,minW,minH,type}=current;
+   const bad=[[budget,!cap,'Enter 1 to 50,000 KB, with up to two decimal places.'],
+     [minWidth,minW===null,'Enter a whole number from 1 to 10,000 px for minimum width, or leave it blank.'],
+     [minHeight,minH===null,'Enter a whole number from 1 to 10,000 px for minimum height, or leave it blank.']];
+   for(const [field,invalid] of bad){if(invalid)field.setAttribute('aria-invalid','true');else field.removeAttribute('aria-invalid');}
+   const first=bad.find(([,invalid])=>invalid);
+   if(first){setBusy(false);stamp(first[0]===budget?'Check budget':'Check dimensions','warn');notify(first[2],true);first[0].focus();return;}
+   const floor=minW||minH?minimumLabel(minW,minH):'';
+   const sizes=KQ.sizeLadder(image.width,image.height,minW,minH);
+   if(!sizes.length){
+     setBusy(false);stamp('Source too small','warn');
+     notify('The source is '+fr(image.width)+' × '+fr(image.height)+' px and cannot meet the '+floor+'. Use a larger original or lower the minimum; Kiloquilt never enlarges images.',true);
+     return;
+   }
+   setBusy(true);stamp('Measuring');notify('Measuring '+(type==='image/webp'?'WebP':'JPEG')+' outputs against '+KQ.formatBytes(cap)+(floor?' at or above the '+floor:'')+'…');
    let plan;
    try{
      await nextPaint();if(session!==epoch)return;
      plan=probePlan(type);
-     const valid=[], sizes=KQ.sizeLadder(image.width,image.height);
+     const valid=[];
      let least=null;
      for(const dim of sizes){
-       const result=await KQ.searchFit(dim,limit,plan.encode,()=>session===epoch);
+       const result=await KQ.searchFit(dim,cap,plan.encode,()=>session===epoch);
        if(!result||session!==epoch)return;
        if(result.best)valid.push(result.best);
        if(!least||result.smallest.blob.size<least.blob.size)least=result.smallest;
@@ -122,7 +141,7 @@
      items=KQ.options(valid,image.width,image.height);
      if(!items.length){
        stamp('No measured fit','warn');
-       notify('Smallest measured output: '+KQ.formatBytes(least.blob.size)+' ('+fr(least.blob.size)+' bytes). Try a larger budget or the other format.',true);
+       notify('Smallest measured output'+(floor?' meeting the '+floor:'')+': '+KQ.formatBytes(least.blob.size)+' ('+fr(least.blob.size)+' bytes). Try a larger budget or the other format'+(floor?', or lower the minimum if the upload allows it.':'.'),true);
        return;
      }
      const grid=el('div','options');
@@ -134,33 +153,38 @@
        main.append(title,el('span','opt-detail',fr(item.width)+' × '+fr(item.height)+' px · Quality '+item.quality));
        label.append(radio,main);grid.append(label);
      }
-     choices.append(grid);choices.hidden=false;choose(0);
-     stamp('Within budget','good');
+     measured=current;choices.append(grid);choices.hidden=false;choose(0);
+     stamp(floor?'Fits both limits':'Within budget','good');
      notify(items.length===1?'One measured output fits.':'Choose a measured output to update the proof.');
    }catch(e){
      if(session===epoch){stamp('No output','warn');notify(e.message||'Could not encode the image.',true);}
    }finally{plan?.free();if(session===epoch)setBusy(false);}
  }
  function choose(i){
-   const item=items[i];if(!item)return;selected=i;
+   const item=items[i];if(!item||!measured)return;selected=i;
    if(previewURL)URL.revokeObjectURL(previewURL);
    previewURL=URL.createObjectURL(item.blob);after.src=previewURL;after.hidden=false;
    stage.classList.remove('no-result');compare.disabled=false;save.disabled=false;
    $('output-name').textContent=KQ.outputName(image.name,item.blob.type);
    $('output-detail').textContent=fr(item.blob.size)+' bytes · '+fr(item.width)+' × '+fr(item.height)+' px';
-   const remaining=limit-item.blob.size, diff=image.bytes-item.blob.size;
+   const {cap,minW,minH}=measured,remaining=cap-item.blob.size, diff=image.bytes-item.blob.size;
    const meter=$('meter');
-   meter.replaceChildren(el('strong','',KQ.formatBytes(item.blob.size)+' / '+KQ.formatBytes(limit)),el('span','',fr(remaining)+' bytes below cap'),el('span','',diff>=0?KQ.formatBytes(diff)+' smaller than source':KQ.formatBytes(-diff)+' larger than source'));
-   const track=el('div','track'), fill=el('span','');track.setAttribute('aria-hidden','true');fill.style.width=(100*item.blob.size/limit)+'%';track.append(fill);meter.append(track);
+   meter.replaceChildren(el('strong','',KQ.formatBytes(item.blob.size)+' / '+KQ.formatBytes(cap)),el('span','',fr(remaining)+' bytes below cap'),el('span','',diff>=0?KQ.formatBytes(diff)+' smaller than source':KQ.formatBytes(-diff)+' larger than source'));
+   if(minW||minH)meter.append(el('span','','Meets '+minimumLabel(minW,minH)));
+   const track=el('div','track'), fill=el('span','');track.setAttribute('aria-hidden','true');fill.style.width=(100*item.blob.size/cap)+'%';track.append(fill);meter.append(track);
  }
  function stale(){
-   if(!image)return;++epoch;clearOutput();setBusy(false);stamp('Needs measurement');notify('Settings changed. Find a fit before saving.');
+   // A decode in progress should complete with the new settings, not be
+   // cancelled and leave a result attached to the previous image.
+   if(!image||loading)return;++epoch;clearOutput();setBusy(false);stamp('Needs measurement');notify('Settings changed. Find a fit before saving.');
  }
  settings.addEventListener('submit',e=>{e.preventDefault();if(!busy)measure();});
- budget.addEventListener('input',()=>{budget.removeAttribute('aria-invalid');stale();});
+ for(const field of [budget,minWidth,minHeight])field.addEventListener('input',()=>{field.removeAttribute('aria-invalid');stale();});
  settings.addEventListener('change',e=>{if(e.target.name==='format'){ $('format-note').textContent=e.target.value==='image/webp'?'WebP keeps transparency.':'JPEG replaces transparency with white.';stale();}});
  save.addEventListener('click',()=>{
-    const item=items[selected];if(!item||item.blob.size>limit||save.disabled)return;
+    const item=items[selected];if(!item||!measured||busy||save.disabled)return;
+    const current=limits();
+    if(Object.keys(measured).some(k=>measured[k]!==current[k])||item.blob.size>current.cap||!KQ.meetsMinimum(item,current.minW,current.minH)){stale();return;}
     const a=el('a','');a.href=URL.createObjectURL(item.blob);a.download=KQ.outputName(image.name,item.blob.type);document.body.append(a);a.click();a.remove();const url=a.href;setTimeout(()=>URL.revokeObjectURL(url),10000);
  });
  drop.addEventListener('click',()=>file.click());
@@ -172,7 +196,7 @@
  window.addEventListener('dragover',e=>{if([...e.dataTransfer.types].includes('Files'))e.preventDefault();});
  window.addEventListener('drop',e=>{if(e.dataTransfer.files.length)e.preventDefault();});
  function sample(){
-   const ticket=++epoch;clearOutput();setBusy(true);stamp('Preparing');notify('Drawing the built-in sample…');
+   const ticket=++epoch;clearOutput();loading=true;setBusy(true);stamp('Preparing');notify('Drawing the built-in sample…');
    // A locally drawn editorial travel poster: photo-like grain plus fine
    // linework make the interaction demonstrate both smooth and sharp regions.
    setTimeout(()=>{
@@ -200,7 +224,7 @@
      ctx.strokeStyle='#eee2beaa';ctx.lineWidth=1.2;ctx.strokeRect(39,40,w-78,h-80);
      ctx.fillStyle='#faf0d2';ctx.font='700 16px monospace';ctx.fillText('F I E L D   N O T E S  /  0 4',71,95);ctx.font='italic 77px Georgia';ctx.fillText('Foxglove',63,180);ctx.fillText('Sound',65,257);
      ctx.font='15px monospace';ctx.fillText('NORTH SHOAL   /   EARLY LIGHT',71,293);ctx.textAlign='right';ctx.fillText('AN ILLUSTRATED TEST IMAGE',w-69,h-68);
-     c.toBlob(b=>{c.width=1;if(ticket===epoch&&b)acceptBlob(b,'Foxglove-Sound.png');},'image/png');
+     c.toBlob(b=>{c.width=1;if(ticket===epoch){if(b)acceptBlob(b,'Foxglove-Sound.png');else{loading=false;setBusy(false);stamp('Input not loaded','warn');notify('Could not create the example image. Open a local image instead.',true);}}},'image/png');
    },0);
  }
  $('sample').addEventListener('click',sample);
