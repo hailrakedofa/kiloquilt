@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Kiloquilt is an offline image size-budget workbench. Compare measured JPEG and WebP outputs, then save an image under your upload limit.">
+<meta name="description" content="Kiloquilt is an offline image size-budget workbench. Compare measured JPEG and WebP outputs that fit your upload byte limit and optional pixel minimums.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src blob: data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#f7f3e9">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2317322d'/%3E%3Cpath d='M8 8h16v16H8zM8 20l5-6 4 4 3-2 4 5M16 8v16' fill='none' stroke='%23e7e1ca' stroke-width='1.6'/%3E%3C/svg%3E">
@@ -27,11 +27,18 @@
 <label for="budget">Maximum file size</label>
 <div class="budget-row"><input id="budget" name="budget" type="text" inputmode="decimal" value="100" aria-describedby="budget-note"><span aria-hidden="true">KB</span></div>
 <p id="budget-note" class="fine">1 KB = 1,000 bytes</p>
-<fieldset><legend>Output format</legend><div class="format">
+<fieldset class="format-settings"><legend>Output format</legend><div class="format">
 <label><input type="radio" name="format" value="image/jpeg" checked><span>JPEG</span></label>
 <label><input type="radio" name="format" value="image/webp"><span>WebP</span></label>
 </div></fieldset>
 <p id="format-note" class="fine">JPEG replaces transparency with white.</p>
+<fieldset class="pixel-floor" aria-describedby="pixel-note"><legend>Minimum dimensions <span>Optional</span></legend>
+<div class="pixel-fields">
+<label for="min-width">Width <span class="dimension-input"><input id="min-width" name="min-width" inputmode="numeric" placeholder="Any" aria-label="Minimum width in pixels" aria-describedby="pixel-note"><span aria-hidden="true">px</span></span></label>
+<label for="min-height">Height <span class="dimension-input"><input id="min-height" name="min-height" inputmode="numeric" placeholder="Any" aria-label="Minimum height in pixels" aria-describedby="pixel-note"><span aria-hidden="true">px</span></span></label>
+</div>
+<p id="pixel-note" class="fine">For upload rules that also require a minimum width or height. Blank means no minimum.</p>
+</fieldset>
 <button id="run" class="button primary" type="submit">Find a fit <svg class="button-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 15 15 5M6 5h9v9"/></svg></button>
 </form>
 <button id="sample" class="link-button" type="button">Reload sample image</button>
@@ -62,6 +69,6 @@
 </section>
 </main>
 <footer><span>Image data never leaves this tab.</span><button type="button" id="help-button" class="link-button" aria-expanded="false" aria-controls="help">Method &amp; limits</button></footer>
-<section id="help" class="help" hidden><h2>Method &amp; limits</h2><p>Kiloquilt re-encodes a local still image into JPEG or WebP at several aspect-ratio-preserving sizes and quality settings. The output weights are the bytes measured in this browser, not estimates. Balanced is a trade-off among measured candidates; it is not a perceptual score or a global optimum. Preview sides are shown at the same display size so smaller frames may look softer.</p><p>Input: JPEG, PNG or WebP, up to 25 MB, 28 megapixels and 10,000 pixels per side. Animated PNG/WebP is rejected; no GIF, SVG, HEIC, batch, or PNG output. WebP keeps transparency when the browser supports WebP encoding. JPEG bakes in white. Only use this for ordinary display copies: the browser redraw may convert colors and does not preserve original metadata or print settings.</p></section>
+<section id="help" class="help" hidden><h2>Method &amp; limits</h2><p>Kiloquilt re-encodes a local still image into JPEG or WebP at several aspect-ratio-preserving sizes and quality settings. An optional minimum width or height restricts the search, using the displayed orientation and never enlarging the source. The output weights are the bytes measured in this browser, not estimates. Balanced is a trade-off among measured candidates; it is not a perceptual score or a global optimum. Preview sides are shown at the same display size so smaller frames may look softer.</p><p>Input: JPEG, PNG or WebP, up to 25 MB, 28 megapixels and 10,000 pixels per side. Animated PNG/WebP is rejected; no GIF, SVG, HEIC, batch, or PNG output. WebP keeps transparency when the browser supports WebP encoding. JPEG bakes in white. Only use this for ordinary display copies: the browser redraw may convert colors and does not preserve original metadata or print settings.</p></section>
 </div><script>/* CORE */</script><script>/* UI */</script></body>
 </html>
