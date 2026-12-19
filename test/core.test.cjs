@@ -16,6 +16,33 @@ t('size ladder deduplicates and never upscales',()=>{
     a(ladder.every(x=>x.width<=w&&x.height<=h));a.equal(Math.max(ladder.at(-1).width,ladder.at(-1).height),Math.min(96,Math.max(w,h)));
   }
 });
+t('optional pixel bounds distinguish missing, valid and invalid values',()=>{
+  for(const [raw,value] of [['',0],[' ',0],[' 09 ',9],['1',1],['10000',10000],['0',null],['10001',null],['1.5',null],['1e3',null],['-4',null],['+9',null],['1,000',null],['1 px',null]])a.equal(k.pixelMinimum(raw),value);
+});
+t('minimum boundary uses both rounded axes without enlarging the image',()=>{
+  a.deepEqual(k.sizeLadder(1440,860,1300,775),[{width:1440,height:860},{width:1300,height:776}]);
+  a.deepEqual(k.sizeLadder(720,960,401,800).at(-1),{width:600,height:800});
+  a.deepEqual(k.sizeLadder(3,4,2,0).at(-1),{width:3,height:4});
+  a.deepEqual(k.sizeLadder(301,201,301,201),[{width:301,height:201}]);
+  a.deepEqual(k.sizeLadder(1440,860,0,861),[]);
+  a.deepEqual(k.sizeLadder(1440,860,1441,0),[]);
+  a.throws(()=>k.sizeLadder(1440,860,-1,0),/Invalid image dimensions/);
+  a.throws(()=>k.sizeLadder(1440,860,0,1.1),/Invalid image dimensions/);
+});
+t('minimum floor agrees with independent integer rounding and exhaustive edges',()=>{
+  for(let i=1;i<=1600;i++){
+    const w=1+(47*i)%321,h=1+(237*i)%401,edge=Math.max(w,h);
+    const minW=(103*i)%(w+3),minH=(251*i)%(h+3);
+    const ladder=k.sizeLadder(w,h,minW,minH);
+    if(minW>w||minH>h){a.deepEqual(ladder,[]);continue;}
+    const rounded=(axis,e)=>Math.max(1,Math.floor((2*axis*e+edge)/(2*edge)));
+    let minEdge=Math.min(96,edge);
+    while(rounded(w,minEdge)<minW||rounded(h,minEdge)<minH)minEdge++;
+    a.deepEqual(ladder.at(-1),{width:rounded(w,minEdge),height:rounded(h,minEdge)});
+    a(ladder.every(d=>d.width>=minW&&d.height>=minH&&d.width<=w&&d.height<=h));
+    a.equal(ladder.length,new Set(ladder.map(d=>d.width+':'+d.height)).size);
+  }
+});
 t('scale preserves aspect ratio to within native pixel rounding for 2,000 dimensions',()=>{
   for(let i=1;i<=2000;i++){
     const w=1+(47*i)%2591,h=1+(237*i)%2999, limit=1+(5309*i)%2903;

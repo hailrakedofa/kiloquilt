@@ -14,6 +14,12 @@ const KQ = (() => {
   function dimensions(width,height) {
     return [width,height].every(n => Number.isInteger(n) && n > 0 && n <= MAX_EDGE) && width*height <= MAX_PIXELS;
   }
+  function pixelMinimum(raw) {
+    const text=String(raw).trim();
+    if(!text)return 0;
+    const pixels=Number(text);
+    return /^\d{1,5}$/.test(text)&&pixels>=1&&pixels<=MAX_EDGE?pixels:null;
+  }
   function inspect(buffer){
     const d=new DataView(buffer), n=d.byteLength;
     const text=(offset,len)=>String.fromCharCode(...new Uint8Array(buffer,offset,len));
@@ -64,12 +70,24 @@ const KQ = (() => {
   }
   function fitSize(width,height,limit) {
     if (!dimensions(width,height) || !Number.isInteger(limit) || limit < 1) throw new RangeError('Invalid image dimensions');
-    const ratio = Math.min(1, limit/Math.max(width,height));
-    return {width:Math.max(1,Math.round(width*ratio)),height:Math.max(1,Math.round(height*ratio))};
+    const edge=Math.max(width,height), target=Math.min(edge,limit);
+    return {width:Math.max(1,Math.round(width*target/edge)),height:Math.max(1,Math.round(height*target/edge))};
   }
-  function sizeLadder(width,height) {
+  function meetsMinimum(dim,minWidth,minHeight) {
+    return dim.width>=minWidth&&dim.height>=minHeight;
+  }
+  function sizeLadder(width,height,minWidth=0,minHeight=0) {
+    if(!dimensions(width,height)||![minWidth,minHeight].every(n=>Number.isInteger(n)&&n>=0&&n<=MAX_EDGE))throw new RangeError('Invalid image dimensions');
+    if(!meetsMinimum({width,height},minWidth,minHeight))return [];
     const edge = Math.max(width,height);
-    const floor = Math.min(96,edge);
+    // Canvas dimensions round to whole pixels. Find the first permissible
+    // edge using the same rounding as the encoder, not a ratio estimate.
+    let floor = Math.min(96,edge), ceiling=edge;
+    while(floor<ceiling){
+      const mid=Math.floor((floor+ceiling)/2);
+      if(meetsMinimum(fitSize(width,height,mid),minWidth,minHeight))ceiling=mid;
+      else floor=mid+1;
+    }
     const seen=new Set();
     return [1,.85,.72,.60,.48,.36,.26,.18,.12,0].map(x=>fitSize(width,height,Math.max(floor,Math.round(edge*x)))).filter(d=>{
       const k=d.width+'x'+d.height;if(seen.has(k))return false;seen.add(k);return true;
@@ -131,6 +149,6 @@ const KQ = (() => {
     let base=(String(name).replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _.-]+/gu,'-').replace(/^[. ]+|[. ]+$/g,'').trim().slice(0,110)||'image');
     return base+'-optimized.'+(type==='image/webp'?'webp':'jpg');
   }
-  return {MAX_FILE,MAX_PIXELS,MAX_EDGE,TYPES,budget,dimensions,inspect,fitSize,sizeLadder,searchFit,options,formatBytes,outputName};
+  return {MAX_FILE,MAX_PIXELS,MAX_EDGE,TYPES,budget,dimensions,pixelMinimum,inspect,fitSize,meetsMinimum,sizeLadder,searchFit,options,formatBytes,outputName};
 })();
 if(typeof module!=='undefined')module.exports=KQ;
